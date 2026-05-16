@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>棋牌俱乐部管理系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎲 棋牌俱乐部管理系统</h1>
+            <div class="datetime" id="datetime"></div>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="tables">桌台管理</button>
+            <button class="tab-btn" data-tab="members">会员管理</button>
+            <button class="tab-btn" data-tab="reservations">预约管理</button>
+            <button class="tab-btn" data-tab="sessions">消费记录</button>
+            <button class="tab-btn" data-tab="statistics">统计报表</button>
+        </nav>
+
+        <main>
+            <section id="tables" class="tab-content active">
+                <div class="section-header">
+                    <h2>桌台列表</h2>
+                </div>
+                <div class="tables-grid" id="tablesGrid"></div>
+            </section>
+
+            <section id="members" class="tab-content">
+                <div class="section-header">
+                    <h2>会员管理</h2>
+                    <button class="btn btn-primary" onclick="showMemberModal()">+ 新会员</button>
+                </div>
+                <div class="members-list" id="membersList"></div>
+            </section>
+
+            <section id="reservations" class="tab-content">
+                <div class="section-header">
+                    <h2>预约管理</h2>
+                    <button class="btn btn-primary" onclick="showReservationModal()">+ 新预约</button>
+                </div>
+                <div class="reservations-list" id="reservationsList"></div>
+            </section>
+
+            <section id="sessions" class="tab-content">
+                <div class="section-header">
+                    <h2>消费记录</h2>
+                </div>
+                <div class="sessions-list" id="sessionsList"></div>
+            </section>
+
+            <section id="statistics" class="tab-content">
+                <div class="section-header">
+                    <h2>统计报表</h2>
+                    <input type="date" id="statsDate" onchange="loadStatistics()">
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>日营业额</h3>
+                        <div class="stat-value" id="dailyRevenue">¥0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>桌台使用率</h3>
+                        <div id="tableUsage"></div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>会员消费排行</h3>
+                        <div id="memberRanking"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal" id="memberModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>会员注册</h3>
+                <span class="close" onclick="closeModal('memberModal')">&times;</span>
+            </div>
+            <form onsubmit="registerMember(event)">
+                <div class="form-group">
+                    <label>姓名</label>
+                    <input type="text" id="memberName" required>
+                </div>
+                <div class="form-group">
+                    <label>手机号</label>
+                    <input type="tel" id="memberPhone" required>
+                </div>
+                <div class="form-group">
+                    <label>会员等级</label>
+                    <select id="memberLevel">
+                        <option value="普通">普通</option>
+                        <option value="银卡">银卡</option>
+                        <option value="金卡">金卡</option>
+                        <option value="钻石">钻石</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>有效期</label>
+                    <input type="date" id="memberExpiry">
+                </div>
+                <button type="submit" class="btn btn-primary">注册</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="rechargeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>余额充值</h3>
+                <span class="close" onclick="closeModal('rechargeModal')">&times;</span>
+            </div>
+            <form onsubmit="rechargeMember(event)">
+                <input type="hidden" id="rechargeMemberId">
+                <div class="form-group">
+                    <label>充值金额</label>
+                    <input type="number" id="rechargeAmount" min="1" required>
+                </div>
+                <button type="submit" class="btn btn-primary">充值</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="startSessionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>开台</h3>
+                <span class="close" onclick="closeModal('startSessionModal')">&times;</span>
+            </div>
+            <form onsubmit="startSession(event)">
+                <input type="hidden" id="startTableId">
+                <div class="form-group">
+                    <label>桌台号</label>
+                    <input type="text" id="startTableNumber" disabled>
+                </div>
+                <div class="form-group">
+                    <label>选择会员（可选）</label>
+                    <select id="startMemberId">
+                        <option value="">散客</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">开台</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="endSessionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>结台</h3>
+                <span class="close" onclick="closeModal('endSessionModal')">&times;</span>
+            </div>
+            <div id="endSessionInfo"></div>
+            <div class="form-group" id="usePointsGroup" style="display: none;">
+                <label>
+                    <input type="checkbox" id="usePoints"> 使用积分抵扣
+                </label>
+            </div>
+            <button class="btn btn-danger" onclick="confirmEndSession()">确认结台</button>
+        </div>
+    </div>
+
+    <div class="modal" id="reservationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>预约桌台</h3>
+                <span class="close" onclick="closeModal('reservationModal')">&times;</span>
+            </div>
+            <form onsubmit="createReservation(event)">
+                <div class="form-group">
+                    <label>选择桌台</label>
+                    <select id="reservationTableId" required></select>
+                </div>
+                <div class="form-group">
+                    <label>选择会员</label>
+                    <select id="reservationMemberId" required></select>
+                </div>
+                <div class="form-group">
+                    <label>日期</label>
+                    <input type="date" id="reservationDate" required>
+                </div>
+                <div class="form-group">
+                    <label>开始时间</label>
+                    <input type="time" id="reservationStartTime" required>
+                </div>
+                <div class="form-group">
+                    <label>结束时间</label>
+                    <input type="time" id="reservationEndTime" required>
+                </div>
+                <button type="submit" class="btn btn-primary">预约</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="memberDetailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>会员详情</h3>
+                <span class="close" onclick="closeModal('memberDetailModal')">&times;</span>
+            </div>
+            <div id="memberDetailInfo"></div>
+            <div class="history-list" id="memberHistory"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
